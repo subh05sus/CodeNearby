@@ -47,7 +47,11 @@ export const validatePaymentSignature = (
     .update(body.toString())
     .digest("hex");
 
-  return expectedSignature === signature;
+  // Hash both sides so the compare is constant-time and a length mismatch cannot throw.
+  if (typeof signature !== "string") return false;
+  const digest = (value: string) =>
+    crypto.createHash("sha256").update(value).digest();
+  return crypto.timingSafeEqual(digest(expectedSignature), digest(signature));
 };
 
 // Razorpay order status
